@@ -155,13 +155,59 @@ final class Pagination
      */
     public function toTemplateVars(callable $urlForPage, int $pageWindow = 3): array
     {
+        return self::links($this->page, $this->pageCount, $urlForPage, $pageWindow) + ['per_page' => $this->perPage];
+    }
+
+    /**
+     * The same, as the one item the `pagination` partial renders inside a
+     * section: `{{#pager}}{{> pagination}}{{/pager}}`. `$lead` is a word or
+     * two before the links ("Older news: page"); `$class` the class of the
+     * element, so a page can style its own.
+     *
+     * @param callable(int $p): string $urlForPage
+     * @return list<array<string, mixed>>
+     */
+    public function pager(callable $urlForPage, int $pageWindow = 3, string $lead = '', string $class = 'pager'): array
+    {
+        return self::pagerFor($this->page, $this->pageCount, $urlForPage, $pageWindow, $lead, $class);
+    }
+
+    /**
+     * A pager for a list paged elsewhere (page `$page` of `$pageCount`).
+     *
+     * @param callable(int $p): string $urlForPage
+     * @return list<array<string, mixed>>
+     */
+    public static function pagerFor(
+        int $page,
+        int $pageCount,
+        callable $urlForPage,
+        int $pageWindow = 3,
+        string $lead = '',
+        string $class = 'pager',
+    ): array {
+        return [self::links($page, $pageCount, $urlForPage, $pageWindow)
+            + ['lead' => $lead, 'has_lead' => $lead !== '', 'class' => $class]];
+    }
+
+    /**
+     * The links of page `$page` of `$pageCount`: the keys toTemplateVars()
+     * lists, without per_page.
+     *
+     * @param callable(int $p): string $urlForPage
+     * @return array<string, mixed>
+     */
+    public static function links(int $page, int $pageCount, callable $urlForPage, int $pageWindow = 3): array
+    {
+        $pageCount = max(1, $pageCount);
+        $page      = max(1, $page);
         $pages = [];
-        if ($this->pageCount > 1) {
-            $lo = $pageWindow > 0 ? max(1, $this->page - $pageWindow) : 1;
-            $hi = $pageWindow > 0 ? min($this->pageCount, $this->page + $pageWindow) : $this->pageCount;
+        if ($pageCount > 1) {
+            $lo = $pageWindow > 0 ? max(1, $page - $pageWindow) : 1;
+            $hi = $pageWindow > 0 ? min($pageCount, $page + $pageWindow) : $pageCount;
 
             for ($i = $lo; $i <= $hi; $i++) {
-                $url  = $i !== $this->page ? $urlForPage($i) : '';
+                $url  = $i !== $page ? $urlForPage($i) : '';
                 // 'link' is the pre-built <a> tag, or '' for the current page.
                 // Template renders {{&link}} (unescaped) for linked pages — no
                 // nested section needed, so $parent is never clobbered.
@@ -176,20 +222,18 @@ final class Pagination
             }
         }
 
-        $hasMultiplePages = $this->pageCount > 1;
         return [
-            'page'             => $this->page,
-            'page_count'       => $this->pageCount,
-            'per_page'         => $this->perPage,
-            'has_pagination'   => $hasMultiplePages,  // false when only one page
-            'has_prev'         => $this->hasPrev(),
-            'prev_url'         => $this->hasPrev() ? $urlForPage($this->page - 1) : '',
-            'has_next'         => $this->hasNext(),
-            'next_url'         => $this->hasNext() ? $urlForPage($this->page + 1) : '',
-            'has_first'        => $this->page > 1,
-            'first_url'        => $this->page > 1 ? $urlForPage(1) : '',
-            'has_last'         => $this->page < $this->pageCount,
-            'last_url'         => $this->page < $this->pageCount ? $urlForPage($this->pageCount) : '',
+            'page'             => $page,
+            'page_count'       => $pageCount,
+            'has_pagination'   => $pageCount > 1,  // false when only one page
+            'has_prev'         => $page > 1,
+            'prev_url'         => $page > 1 ? $urlForPage($page - 1) : '',
+            'has_next'         => $page < $pageCount,
+            'next_url'         => $page < $pageCount ? $urlForPage($page + 1) : '',
+            'has_first'        => $page > 1,
+            'first_url'        => $page > 1 ? $urlForPage(1) : '',
+            'has_last'         => $page < $pageCount,
+            'last_url'         => $page < $pageCount ? $urlForPage($pageCount) : '',
             'pages'            => $pages,
         ];
     }

@@ -8,6 +8,25 @@ that work without JavaScript. It used to live in
 
 Depends on: [`astrx/http`](https://github.com/Vxmdzhb/http).
 
+It also ships the page-links element every list uses, as the captcha package
+ships the captcha: the template partial `partials/pagination` and its words
+(en, it). A controller puts one item in a section and the template renders
+the partial inside it:
+
+```php
+$ctx->set('list_pager', Pagination::pagerFor($page, $pageCount, fn(int $p): string => $urlFor($p)));
+// or, from a Pagination built from the request:
+$ctx->set('list_pager', $pagination->withTotal($total)->pager($urlFor));
+```
+
+```
+{{#list_pager}}{{> pagination}}{{/list_pager}}
+```
+
+It shows first, previous, the pages around the current one, next and last,
+and nothing when there is only one page. The site maps `pagination` to the
+partial and sets its words (`pagination_first`, …) on every page.
+
 AstrX isn't on Packagist and doesn't tag versions: you install from each
 repository's `main`, and your `composer.lock` pins the exact commit. Tell
 Composer where to find the package and the AstrX packages it depends on:

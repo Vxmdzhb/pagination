@@ -20,6 +20,11 @@
             "AstrX\\Pagination\\": ""
         }
     },
+    "extra": {
+        "astrx": {
+            "resources": "resources"
+        }
+    },
     "repositories": [
         {
             "type": "vcs",
